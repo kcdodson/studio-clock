@@ -1,0 +1,1380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Studio Clock</title>
+<!--
+  Studio Clock — one self-contained file, no build step, no server.
+
+  Open it from disk, drop it on GitHub Pages, or put it full-screen on any
+  monitor. The clocks run off the device's own clock and work offline;
+  only the weather needs a network connection. Weather comes from MET
+  Norway's keyless Locationforecast API (api.met.no, CC BY 4.0) and city
+  search from Open-Meteo geocoding, both fetched straight from the browser.
+
+  Settings (labels, location, units) save in this browser's localStorage,
+  so each monitor remembers its own setup. The seven-segment face is
+  DSEG7 Classic by keshikan (SIL Open Font License), embedded below.
+-->
+<style>
+  @font-face {
+    font-family: 'DSEG7 Classic';
+    src: url(data:font/woff2;base64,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) format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  * { box-sizing: border-box; }
+
+  /* A studio instrument is black in both modes; the reference is a monitor
+     glowing in a dark room, and a light theme would defeat it. */
+  :root {
+    color-scheme: dark;
+    --text: #f2f5f5;
+    --dim: #9aa5a8;
+    --border: #2a2f33;
+    --led: #ff2417;
+    --signal-cyan: #35e2e2;
+    --signal-date: #c9e84e;
+    --panel-red: #560c0c;
+    --divider: rgba(220, 240, 240, 0.55);
+    --sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI", Roboto, sans-serif;
+    --condensed: "Arial Narrow", "Liberation Sans Narrow", "HelveticaNeue-CondensedBold", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
+    /* One design unit: 1vw on a 16:9 monitor, capped by height on wider
+       screens and by width on squarer ones, so type never overflows. */
+    --u: min(1vw, 1.778vh);
+  }
+
+  html, body { background: #000; margin: 0; height: 100%; }
+  button, input { font: inherit; }
+  button, input { min-height: 2rem; }
+
+  /* -------------------------------------------------------- layout */
+
+  .studio {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    background: #000;
+    color: var(--text);
+    font-family: var(--sans);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .studio-left {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 0;
+    padding: calc(var(--u) * 0.7);
+  }
+
+  .analog {
+    width: min(100%, calc(100dvh - var(--u) * 1.4));
+    aspect-ratio: 1;
+    max-height: 100%;
+  }
+
+  .studio-right {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+    border-left: 2px solid var(--divider);
+  }
+
+  .digital-half {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: calc(var(--u) * 0.8);
+    min-height: 0;
+    padding: calc(var(--u) * 0.8) calc(var(--u) * 1.2);
+    border-bottom: 2px solid var(--divider);
+    text-align: center;
+  }
+
+  .studio-label {
+    font-family: var(--condensed);
+    font-size: calc(var(--u) * 3.1);
+    font-weight: 700;
+    letter-spacing: 0.34em;
+    text-indent: 0.34em;
+    line-height: 1;
+    color: var(--signal-cyan);
+    text-shadow: 0 0 calc(var(--u) * 0.7) rgba(53, 226, 226, 0.55);
+    white-space: nowrap;
+  }
+
+  .led-wrap {
+    position: relative;
+    font-family: 'DSEG7 Classic', ui-monospace, Menlo, Consolas, monospace;
+    font-weight: 700;
+    font-size: calc(var(--u) * 7.1);
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .led-ghost { position: absolute; left: 0; top: 0; color: rgba(255, 36, 23, 0.09); }
+  .led-time {
+    position: relative;
+    color: var(--led);
+    text-shadow:
+      0 0 calc(var(--u) * 0.35) rgba(255, 60, 40, 0.9),
+      0 0 calc(var(--u) * 1.3) rgba(255, 36, 23, 0.55),
+      0 0 calc(var(--u) * 3) rgba(255, 36, 23, 0.28);
+  }
+  .led-ampm {
+    font-family: var(--condensed);
+    font-size: calc(var(--u) * 2.2);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--led);
+    text-shadow: 0 0 calc(var(--u) * 0.8) rgba(255, 36, 23, 0.6);
+    margin-left: calc(var(--u) * 0.7);
+  }
+
+  .date-line {
+    font-size: calc(var(--u) * 2.35);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+    color: var(--signal-date);
+    text-shadow: 0 0 calc(var(--u) * 0.8) rgba(201, 232, 78, 0.35);
+    white-space: nowrap;
+  }
+  .date-line .weekday { color: #eef7c8; }
+
+  .seconds-strip {
+    display: flex;
+    gap: 2px;
+    width: 88%;
+    height: calc(var(--u) * 0.85);
+    min-height: 7px;
+  }
+  .seconds-strip span { flex: 1; background: rgba(53, 226, 226, 0.13); }
+  .seconds-strip span[data-lit="true"] { background: var(--signal-cyan); box-shadow: 0 0 6px rgba(53,226,226,.55); }
+  .seconds-strip span[data-mark="true"] { background: rgba(201, 232, 78, 0.35); }
+  .seconds-strip span[data-mark="true"][data-lit="true"] { background: var(--signal-date); }
+
+  /* -------------------------------------------------------- weather */
+
+  .weather-half {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--u) * 0.7);
+    min-height: 0;
+    padding: calc(var(--u) * 0.9);
+  }
+  .weather-half.weather-message {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .weather-message-title { font-size: calc(var(--u) * 1.7); font-weight: 600; color: #cfe8e8; }
+  .weather-message-body { font-size: calc(var(--u) * 1.15); color: var(--dim); max-width: 80%; }
+  .retry-btn {
+    margin-top: calc(var(--u) * 0.5);
+    border: 1px solid var(--signal-cyan);
+    border-radius: 999px;
+    background: none;
+    padding: 8px 20px;
+    font-weight: 600;
+    color: var(--signal-cyan);
+    cursor: pointer;
+    min-height: 40px;
+  }
+  .retry-btn:disabled { opacity: 0.5; }
+
+  .tiles { display: flex; gap: calc(var(--u) * 0.45); flex: 1.25; min-height: 0; }
+  .tile {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    padding: calc(var(--u) * 0.5) calc(var(--u) * 0.2);
+    color: rgba(0, 18, 20, 0.88);
+    text-align: center;
+    overflow: hidden;
+  }
+  .tile-now { flex: 1.5; }
+  .tile-name {
+    font-family: var(--condensed);
+    font-size: calc(var(--u) * 1.65);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .tile-icon { width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); }
+  .tile-now .tile-icon { width: calc(var(--u) * 4.2); height: calc(var(--u) * 4.2); }
+  .tile-temp { font-size: calc(var(--u) * 2.4); font-weight: 700; line-height: 1; white-space: nowrap; }
+  .tile-temp .low { font-weight: 500; opacity: 0.62; font-size: 0.82em; }
+  .tile-now .tile-temp { font-size: calc(var(--u) * 4.4); }
+  .tile-cond { font-size: calc(var(--u) * 1.1); font-weight: 600; line-height: 1.05; padding: 0 calc(var(--u) * 0.2); }
+  .tile-rain { font-size: calc(var(--u) * 1.05); font-weight: 600; opacity: 0.75; line-height: 1; min-height: 1em; }
+
+  .details {
+    flex: 1;
+    min-height: 0;
+    background: linear-gradient(180deg, #650f0f, var(--panel-red) 55%, #460909);
+    display: flex;
+    flex-direction: column;
+    padding: calc(var(--u) * 0.7) calc(var(--u) * 1.1) calc(var(--u) * 0.55);
+  }
+  .details-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: calc(var(--u) * 1);
+    border-bottom: 1px solid rgba(255, 190, 170, 0.35);
+    padding-bottom: calc(var(--u) * 0.35);
+  }
+  .details-place {
+    font-family: var(--condensed);
+    font-size: calc(var(--u) * 1.7);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #ffd9c9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .details-updated { font-size: calc(var(--u) * 1.05); font-weight: 500; color: rgba(255, 205, 190, 0.72); white-space: nowrap; }
+  .details-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: space-evenly;
+    column-gap: calc(var(--u) * 1.2);
+  }
+  .detail-label {
+    font-size: calc(var(--u) * 1.05);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 196, 178, 0.78);
+    line-height: 1.15;
+  }
+  .detail-value { font-size: calc(var(--u) * 2); font-weight: 700; color: #fff1ea; line-height: 1.12; white-space: nowrap; }
+
+  /* -------------------------------------------------------- chrome */
+
+  .tally {
+    position: absolute;
+    top: calc(var(--u) * 0.9);
+    left: calc(var(--u) * 1.1);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 0.55);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    padding: 8px 10px;
+    min-height: 40px;
+    font-family: var(--condensed);
+    font-size: max(14px, calc(var(--u) * 1.4));
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    color: rgba(160, 175, 178, 0.55);
+  }
+  .tally-dot {
+    width: max(12px, calc(var(--u) * 1.15));
+    height: max(12px, calc(var(--u) * 1.15));
+    border-radius: 999px;
+    background: #18d95e;
+    box-shadow: 0 0 12px rgba(24, 217, 94, 0.85), 0 0 34px rgba(24, 217, 94, 0.4);
+  }
+  .tally[data-on="true"] { color: #ff6a5e; }
+  .tally[data-on="true"] .tally-dot {
+    background: #ff2417;
+    box-shadow: 0 0 14px rgba(255, 36, 23, 0.95), 0 0 44px rgba(255, 36, 23, 0.55);
+  }
+
+  .corner-controls {
+    position: absolute;
+    left: calc(var(--u) * 0.9);
+    bottom: calc(var(--u) * 0.8);
+    z-index: 5;
+    display: flex;
+    gap: 8px;
+    opacity: 0.38;
+    transition: opacity 160ms ease;
+  }
+  .corner-controls:hover, .corner-controls:focus-within { opacity: 1; }
+  .corner-btn {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    border: 1px solid rgba(200, 225, 225, 0.35);
+    background: rgba(10, 14, 15, 0.72);
+    color: #cfe8e8;
+    cursor: pointer;
+  }
+  .corner-btn:hover { border-color: var(--signal-cyan); color: var(--signal-cyan); }
+
+  /* -------------------------------------------------------- settings */
+
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.72);
+  }
+  .sheet-backdrop[hidden] { display: none; }
+  .sheet {
+    width: 100%;
+    max-width: 28rem;
+    max-height: 92dvh;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
+    background: #101214;
+    color: var(--text);
+    font-family: var(--sans);
+    padding: 20px 20px max(20px, env(safe-area-inset-bottom, 0px));
+  }
+  @media (min-width: 640px) {
+    .sheet-backdrop { align-items: center; }
+    .sheet { border-radius: 16px; }
+  }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .sheet-head h2 { margin: 0; font-size: 18px; letter-spacing: 0.02em; }
+  .sheet-close {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: none;
+    color: var(--dim);
+    padding: 4px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .field { margin-bottom: 16px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 460px) { .field-row-3 { grid-template-columns: 1fr; } }
+  .field-label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .field input[type="text"], .field input[type="number"] {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.6);
+    color: var(--text);
+    padding: 9px 12px;
+    font-size: 15px;
+    outline: none;
+  }
+  .field input:focus { border-color: var(--signal-cyan); }
+  .field-note { margin: -6px 0 16px; font-size: 12px; color: var(--dim); }
+  .place-current {
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.4);
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  .place-current .coords { color: var(--dim); }
+  .place-search { display: flex; gap: 8px; }
+  .place-search input { flex: 1; min-width: 0; }
+  .search-btn {
+    flex-shrink: 0;
+    border: 1px solid var(--signal-cyan);
+    border-radius: 8px;
+    background: none;
+    color: var(--signal-cyan);
+    font-weight: 600;
+    padding: 0 16px;
+    cursor: pointer;
+    min-height: 42px;
+  }
+  .search-btn:disabled { opacity: 0.5; }
+  .search-note { margin: 8px 0 0; font-size: 14px; color: #fcd34d; }
+  .place-list {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .place-list li + li { border-top: 1px solid var(--border); }
+  .place-list button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: 0;
+    color: var(--text);
+    padding: 9px 12px;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .place-list button:hover { background: rgba(255, 255, 255, 0.05); }
+  .place-list .name { display: block; font-size: 14px; font-weight: 600; }
+  .place-list .detail { display: block; font-size: 12px; color: var(--dim); }
+  details.coords-edit { margin-bottom: 16px; }
+  details.coords-edit summary {
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--dim);
+    padding: 8px 0;
+    min-height: 36px;
+  }
+  details.coords-edit .field { margin-bottom: 12px; }
+  .span-2 { grid-column: span 2; }
+  .segmented { display: flex; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
+  .segmented button {
+    flex: 1;
+    border: 0;
+    background: rgba(0, 0, 0, 0.6);
+    color: var(--dim);
+    padding: 9px 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 42px;
+  }
+  .segmented button[aria-pressed="true"] { background: var(--signal-cyan); color: #000; }
+  .form-error { margin: 0 0 12px; font-size: 14px; color: #fca5a5; }
+  .save-btn {
+    width: 100%;
+    border: 0;
+    border-radius: 8px;
+    background: var(--signal-cyan);
+    color: #000;
+    font-weight: 700;
+    padding: 12px;
+    cursor: pointer;
+    min-height: 48px;
+  }
+  .sheet-foot { margin: 12px 0 0; text-align: center; font-size: 12px; color: var(--dim); }
+
+  /* -------------------------------------------------------- portrait
+     The monitor is landscape, but a phone in portrait should still read
+     like the same instrument stacked: face, LED, weather. */
+
+  @media (orientation: portrait) {
+    :root { --u: min(2vw, 1.05vh); }
+    .studio { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .studio-left { padding: 10px 16px 2px; }
+    .analog { width: min(92vw, 42dvh); }
+    .studio-right { border-left: 0; border-top: 2px solid var(--divider); grid-template-rows: auto minmax(0, 1fr); }
+    .digital-half { padding: 10px 12px 12px; gap: 4px; }
+    .led-wrap { font-size: min(12.8vw, 72px); }
+    .studio-label { font-size: 18px !important; }
+    .date-line { font-size: 18px; white-space: normal; }
+    .seconds-strip { width: 94%; height: 8px; margin-top: 6px; }
+    .weather-half { padding: 10px; gap: 8px; }
+    .weather-message-title { font-size: 17px; }
+    .weather-message-body { font-size: 14px; }
+    .tile { padding: 6px 2px; }
+    .tile-icon { width: 30px; height: 30px; }
+    .tile-now .tile-icon { width: 38px; height: 38px; }
+    .tile-name { font-size: 14px; }
+    .tile-temp { font-size: 16px; white-space: normal; }
+    .tile-now .tile-temp { font-size: 34px; }
+    .tile-cond { font-size: 11px; }
+    .tile-rain { font-size: 10px; }
+    .details-place { font-size: 16px; }
+    .details-updated { font-size: 11px; white-space: normal; text-align: right; }
+    .detail-label { font-size: 10px; }
+    .detail-value { font-size: 16px; white-space: normal; }
+    .tally { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<div class="studio">
+  <section class="studio-left" aria-label="Analog clock">
+    <button type="button" class="tally" id="tally" data-on="false" aria-pressed="false"
+            aria-label="Tap to light the on-air tally">
+      <span class="tally-dot"></span><span id="tally-text">READY</span>
+    </button>
+
+    <svg class="analog" id="analog" viewBox="0 0 1000 1000" role="img" aria-label="Analog clock"></svg>
+
+    <div class="corner-controls">
+      <button type="button" class="corner-btn" id="settings-btn" aria-label="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2" />
+          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h0a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h0a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v0a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z" />
+        </svg>
+      </button>
+      <button type="button" class="corner-btn" id="fullscreen-btn" aria-label="Fullscreen">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M16 21h3a2 2 0 0 0 2-2v-3M8 21H5a2 2 0 0 1-2-2v-3" />
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <div class="studio-right">
+    <section class="digital-half" aria-label="Digital clock">
+      <div class="studio-label" id="studio-label"></div>
+      <div class="led-wrap" id="led-wrap" role="timer" aria-label="Digital clock">
+        <span class="led-ghost" aria-hidden="true">88:88:88</span><span class="led-time" id="led-time">--:--:--</span><span class="led-ampm" id="led-ampm"></span>
+      </div>
+      <div class="date-line"><span class="weekday" id="weekday"></span><span aria-hidden="true"> · </span><span id="date-text"></span></div>
+      <div class="seconds-strip" id="seconds-strip" aria-hidden="true"></div>
+    </section>
+
+    <section class="weather-half" id="weather" aria-label="Weather"></section>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="sheet-backdrop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Studio clock settings">
+    <div class="sheet-head">
+      <h2>Studio clock settings</h2>
+      <button type="button" class="sheet-close" id="sheet-close" aria-label="Close settings">Close</button>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="f-studio-label">Label above the LED clock</label>
+      <input type="text" id="f-studio-label" maxlength="24" placeholder="STUDIO" />
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label class="field-label" for="f-center-top">Clock face, top</label>
+        <input type="text" id="f-center-top" maxlength="24" placeholder="STUDIO" />
+      </div>
+      <div class="field">
+        <label class="field-label" for="f-center-bottom">Clock face, bottom</label>
+        <input type="text" id="f-center-bottom" maxlength="24" placeholder="TENNESSEE" />
+      </div>
+    </div>
+    <p class="field-note">Leave a label blank to hide it. Try your church, room, or call sign.</p>
+
+    <div class="field">
+      <span class="field-label">Weather location</span>
+      <div class="place-current" id="place-current"></div>
+      <form class="place-search" id="place-search">
+        <input type="text" id="place-query" aria-label="Search for a city" maxlength="80"
+               placeholder="Search a city, like Chattanooga" autocomplete="off" />
+        <button type="submit" class="search-btn" id="place-search-btn">Search</button>
+      </form>
+      <p class="search-note" id="search-note" role="status" hidden></p>
+      <ul class="place-list" id="place-list" hidden></ul>
+    </div>
+
+    <details class="coords-edit">
+      <summary>Enter coordinates by hand</summary>
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label" for="f-lat">Latitude</label>
+          <input type="number" id="f-lat" step="any" min="-90" max="90" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="f-lon">Longitude</label>
+          <input type="number" id="f-lon" step="any" min="-180" max="180" />
+        </div>
+        <div class="field span-2">
+          <label class="field-label" for="f-place-name">Place name to show</label>
+          <input type="text" id="f-place-name" maxlength="80" />
+        </div>
+        <div class="field span-2">
+          <label class="field-label" for="f-tz">Timezone</label>
+          <input type="text" id="f-tz" maxlength="64" placeholder="America/New_York" />
+        </div>
+      </div>
+    </details>
+
+    <div class="field-row-3 field" id="segmented-row"></div>
+
+    <p class="form-error" id="form-error" role="alert" hidden></p>
+    <button type="button" class="save-btn" id="save-btn">Save settings</button>
+    <p class="sheet-foot">Settings save in this browser, so each monitor keeps its own setup. Weather refreshes every 15 minutes.</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ==================================================================
+   Settings — localStorage when the browser allows it (a sandboxed
+   frame or strict privacy mode may not), in-memory otherwise.
+   ================================================================== */
+
+var DEFAULTS = {
+  studioLabel: "STUDIO",
+  centerTop: "STUDIO",
+  centerBottom: "TENNESSEE",
+  locationName: "Sale Creek, Tennessee",
+  latitude: 35.38229,
+  longitude: -85.10884,
+  timezone: "America/New_York",
+  unit: "F",
+  forecastMode: "days",
+  hourFormat: "12"
+};
+var SETTINGS_KEY = "studio-clock-settings-v1";
+var WEATHER_KEY = "studio-clock-weather-v1";
+
+function storeGet(key) {
+  try { var raw = window.localStorage.getItem(key); return raw ? JSON.parse(raw) : null; }
+  catch (e) { return null; }
+}
+function storeSet(key, value) {
+  try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* keep running */ }
+}
+
+function loadSettings() {
+  var saved = storeGet(SETTINGS_KEY);
+  var cfg = {};
+  for (var k in DEFAULTS) cfg[k] = DEFAULTS[k];
+  if (saved && typeof saved === "object") {
+    for (var key in DEFAULTS) {
+      if (typeof saved[key] === typeof DEFAULTS[key] && saved[key] !== "") cfg[key] = saved[key];
+      else if (saved[key] === "" && /Label|center/.test(key)) cfg[key] = "";
+    }
+  }
+  if (!isFinite(cfg.latitude) || !isFinite(cfg.longitude)) {
+    cfg.latitude = DEFAULTS.latitude; cfg.longitude = DEFAULTS.longitude;
+  }
+  if (cfg.unit !== "C") cfg.unit = "F";
+  if (cfg.forecastMode !== "hours") cfg.forecastMode = "days";
+  if (cfg.hourFormat !== "24") cfg.hourFormat = "12";
+  return cfg;
+}
+
+var cfg = loadSettings();
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function $(id) { return document.getElementById(id); }
+
+/* ==================================================================
+   Analog face — drawn once as SVG, hands rotated each second.
+   ================================================================== */
+
+var SVG_NS = "http://www.w3.org/2000/svg";
+function svgEl(name, attrs, parent) {
+  var el = document.createElementNS(SVG_NS, name);
+  for (var k in attrs) el.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(el);
+  return el;
+}
+function polar(angleDeg, r) {
+  var a = (angleDeg - 90) * Math.PI / 180;
+  return { x: 500 + r * Math.cos(a), y: 500 + r * Math.sin(a) };
+}
+
+var handHour, handMinute, handSecond, faceTop, faceBottom;
+var SANS = "'Helvetica Neue', Helvetica, Arial, 'Segoe UI', Roboto, sans-serif";
+var CONDENSED = "'Arial Narrow', 'Liberation Sans Narrow', 'HelveticaNeue-CondensedBold', 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif";
+
+function buildFace() {
+  var svg = $("analog");
+  var defs = svgEl("defs", {}, svg);
+  var grad = svgEl("radialGradient", { id: "face-glow", cx: "50%", cy: "42%", r: "68%" }, defs);
+  [["0%", "#d3f4f1"], ["62%", "#b9ecea"], ["100%", "#93d8d6"]].forEach(function (s) {
+    svgEl("stop", { offset: s[0], "stop-color": s[1] }, grad);
+  });
+
+  svgEl("circle", { cx: 500, cy: 500, r: 494, fill: "url(#face-glow)" }, svg);
+  svgEl("circle", { cx: 500, cy: 500, r: 494, fill: "none", stroke: "rgba(20,88,92,0.35)", "stroke-width": 3 }, svg);
+  svgEl("circle", { cx: 500, cy: 500, r: 470, fill: "none", stroke: "rgba(20,88,92,0.22)", "stroke-width": 1.5 }, svg);
+
+  for (var i = 0; i < 60; i++) {
+    var isHour = i % 5 === 0;
+    var outer = polar(i * 6, 466);
+    var inner = polar(i * 6, isHour ? 428 : 448);
+    svgEl("line", {
+      x1: inner.x, y1: inner.y, x2: outer.x, y2: outer.y,
+      stroke: "#14585c", "stroke-width": isHour ? 7 : 2.4,
+      "stroke-linecap": "round", opacity: isHour ? 0.9 : 0.55
+    }, svg);
+  }
+
+  /* Broadcast numerals: 0 at the top, 24-hour ring inside. */
+  for (var n = 0; n < 12; n++) {
+    var p = polar(n * 30, 372);
+    var t = svgEl("text", {
+      x: p.x, y: p.y, "text-anchor": "middle", "dominant-baseline": "central",
+      "font-family": SANS, "font-weight": 500, "font-size": 96, fill: "#17666b"
+    }, svg);
+    t.textContent = String(n);
+    var ip = polar(n * 30, 296);
+    var it = svgEl("text", {
+      x: ip.x, y: ip.y, "text-anchor": "middle", "dominant-baseline": "central",
+      "font-family": SANS, "font-weight": 600, "font-size": 30, fill: "rgba(23,102,107,0.5)"
+    }, svg);
+    it.textContent = String(n + 12).padStart(2, "0");
+  }
+
+  faceTop = svgEl("text", {
+    x: 500, y: 392, "text-anchor": "middle", "dominant-baseline": "central",
+    "font-family": CONDENSED, "font-weight": 700, "font-size": 72,
+    "letter-spacing": 10, fill: "rgba(23,102,107,0.62)"
+  }, svg);
+
+  /* A nod to the color bars under the logo in the reference photo. */
+  var bars = svgEl("g", { opacity: 0.82 }, svg);
+  ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"].forEach(function (c, i) {
+    svgEl("rect", { x: 414 + i * 24.6, y: 560, width: 24.6, height: 13, fill: c }, bars);
+  });
+
+  faceBottom = svgEl("text", {
+    x: 500, y: 618, "text-anchor": "middle", "dominant-baseline": "central",
+    "font-family": CONDENSED, "font-weight": 700, "font-size": 44,
+    "letter-spacing": 16, fill: "rgba(23,102,107,0.55)"
+  }, svg);
+
+  handHour = svgEl("g", {}, svg);
+  svgEl("path", { d: "M500 500 L487 512 L493 300 L500 268 L507 300 L513 512 Z", fill: "#0b2e31" }, handHour);
+  handMinute = svgEl("g", {}, svg);
+  svgEl("path", { d: "M500 500 L490 516 L495.5 150 L500 112 L504.5 150 L510 516 Z", fill: "#0b2e31" }, handMinute);
+  handSecond = svgEl("g", {}, svg);
+  svgEl("line", { x1: 500, y1: 596, x2: 500, y2: 86, stroke: "#c81e12", "stroke-width": 4.5, "stroke-linecap": "round" }, handSecond);
+  svgEl("circle", { cx: 500, cy: 574, r: 17, fill: "none", stroke: "#c81e12", "stroke-width": 5 }, handSecond);
+  svgEl("circle", { cx: 500, cy: 500, r: 19, fill: "#0b2e31" }, svg);
+  svgEl("circle", { cx: 500, cy: 500, r: 7.5, fill: "#c81e12" }, svg);
+}
+
+function applyFaceLabels() {
+  faceTop.textContent = (cfg.centerTop || "").toUpperCase();
+  faceTop.setAttribute("font-size", (cfg.centerTop || "").length > 10 ? 54 : 72);
+  faceBottom.textContent = (cfg.centerBottom || "").toUpperCase();
+  faceBottom.setAttribute("font-size", (cfg.centerBottom || "").length > 12 ? 36 : 44);
+  var label = $("studio-label");
+  label.textContent = (cfg.studioLabel || "").toUpperCase();
+  label.style.display = cfg.studioLabel ? "" : "none";
+  /* Long labels step down a size instead of running off the half. */
+  var len = (cfg.studioLabel || "").length;
+  label.style.fontSize = len > 14 ? "calc(var(--u) * 1.8)" : len > 9 ? "calc(var(--u) * 2.4)" : "";
+}
+
+/* ==================================================================
+   Clocks — aligned to each whole second so they never drift.
+   ================================================================== */
+
+var stripSpans = [];
+function buildStrip() {
+  var strip = $("seconds-strip");
+  for (var i = 0; i < 60; i++) {
+    var s = document.createElement("span");
+    s.dataset.mark = i % 15 === 0 ? "true" : "false";
+    s.dataset.lit = "false";
+    strip.appendChild(s);
+    stripSpans.push(s);
+  }
+}
+
+function pad(n) { return String(n).padStart(2, "0"); }
+var lastDateKey = "";
+
+function tick() {
+  var now = new Date();
+  var seconds = now.getSeconds();
+  var minutes = now.getMinutes() + seconds / 60;
+  var hours = (now.getHours() % 12) + minutes / 60;
+  handSecond.setAttribute("transform", "rotate(" + seconds * 6 + " 500 500)");
+  handMinute.setAttribute("transform", "rotate(" + minutes * 6 + " 500 500)");
+  handHour.setAttribute("transform", "rotate(" + hours * 30 + " 500 500)");
+
+  var h24 = now.getHours();
+  var shown = cfg.hourFormat === "24" ? h24 : (h24 % 12 || 12);
+  $("led-time").textContent = pad(shown) + ":" + pad(now.getMinutes()) + ":" + pad(seconds);
+  $("led-ampm").textContent = cfg.hourFormat === "12" ? (h24 >= 12 ? "PM" : "AM") : "";
+  $("led-wrap").setAttribute("aria-label", "Time " + now.toLocaleTimeString());
+  $("analog").setAttribute("aria-label", "Analog clock showing " + now.toLocaleTimeString());
+
+  for (var i = 0; i < 60; i++) stripSpans[i].dataset.lit = i <= seconds ? "true" : "false";
+
+  var key = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate();
+  if (key !== lastDateKey) {
+    lastDateKey = key;
+    $("weekday").textContent = now.toLocaleDateString("en-US", { weekday: "long" });
+    $("date-text").textContent =
+      now.getDate() + " " + now.toLocaleDateString("en-US", { month: "long" }) + " " + now.getFullYear();
+  }
+  window.setTimeout(tick, 1000 - (Date.now() % 1000) + 8);
+}
+
+/* ==================================================================
+   Weather icons — inline SVG line glyphs.
+   ================================================================== */
+
+function iconSvg(kind, cls) {
+  var S = 'fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"';
+  function sun(cx, cy, r) {
+    var out = '<g ' + S + '><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/>';
+    for (var i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4;
+      out += '<line x1="' + (cx + (r + 4.5) * Math.cos(a)).toFixed(1) + '" y1="' + (cy + (r + 4.5) * Math.sin(a)).toFixed(1) +
+             '" x2="' + (cx + (r + 10) * Math.cos(a)).toFixed(1) + '" y2="' + (cy + (r + 10) * Math.sin(a)).toFixed(1) + '"/>';
+    }
+    return out + "</g>";
+  }
+  function moon(x, y) {
+    return '<path ' + S + ' transform="translate(' + x + " " + y + ')" d="M44 8 A26 26 0 1 0 56 44 A20.5 20.5 0 0 1 44 8 Z"/>';
+  }
+  function cloud(y, filled) {
+    return '<path ' + S.replace('fill="none"', 'fill="' + (filled ? "currentColor" : "none") + '" fill-opacity="' + (filled ? 0.16 : 1) + '"') +
+      ' transform="translate(0 ' + y + ')" d="M18 50 a10 10 0 0 1 -1.5 -19.8 A15 15 0 0 1 45 24 a11.5 11.5 0 0 1 9 11.2 A8.5 8.5 0 0 1 48 50 Z"/>';
+  }
+  function drops(xs, long) {
+    return '<g ' + S + ">" + xs.map(function (x) {
+      return '<line x1="' + x + '" y1="55" x2="' + (x - 3) + '" y2="' + (long ? 63 : 60) + '"/>';
+    }).join("") + "</g>";
+  }
+  function flakes(xs) {
+    return '<g ' + S.replace('stroke-width="3.4"', 'stroke-width="2.6"') + ">" + xs.map(function (x) {
+      return '<line x1="' + (x - 4) + '" y1="59" x2="' + (x + 4) + '" y2="59"/>' +
+             '<line x1="' + x + '" y1="55" x2="' + x + '" y2="63"/>' +
+             '<line x1="' + (x - 3) + '" y1="56" x2="' + (x + 3) + '" y2="62"/>' +
+             '<line x1="' + (x + 3) + '" y1="56" x2="' + (x - 3) + '" y2="62"/>';
+    }).join("") + "</g>";
+  }
+  var body = {
+    "clear-day": sun(32, 34, 12),
+    "clear-night": moon(0, 2),
+    "partly-day": sun(21, 19, 8.5) + cloud(6),
+    "partly-night": '<g transform="translate(-12 -8) scale(0.72)">' + moon(0, 0) + "</g>" + cloud(6),
+    "cloudy": '<g opacity="0.45" transform="translate(8 -6)">' + cloud(0) + "</g>" + cloud(8, true),
+    "fog": cloud(-2) + '<g ' + S + '><line x1="12" y1="56" x2="52" y2="56"/><line x1="18" y1="63" x2="46" y2="63"/></g>',
+    "drizzle": cloud(-4) + drops([22, 34, 46], false),
+    "rain": cloud(-4, true) + drops([20, 32, 44], true),
+    "heavy-rain": cloud(-4, true) + drops([15, 25, 35, 45, 54], true),
+    "thunder": cloud(-6, true) +
+      '<path d="M35 46 L26 60 L33 60 L29 68 L42 54 L35 54 L40 46 Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>' +
+      drops([14, 54], false),
+    "snow": cloud(-4) + flakes([20, 34, 48]),
+    "sleet": cloud(-4) + drops([18, 44], true) + flakes([31])
+  }[kind] || cloud(4, true);
+  return '<svg class="' + cls + '" viewBox="0 0 64 68" aria-hidden="true">' + body + "</svg>";
+}
+
+/* ==================================================================
+   Weather — MET Norway Locationforecast, fetched from the browser.
+   No key needed and it sends CORS headers, so it works from GitHub
+   Pages and from a file opened off disk. A failed refresh keeps the
+   last good forecast up (labeled with its time); the clocks never
+   wait on the network either way.
+   ================================================================== */
+
+/* MET symbol codes look like "partlycloudy_day", "heavyrainandthunder",
+   "lightsnowshowers_night". Match on the phenomenon, worst weather
+   first so thunder never reads as plain rain. */
+function describe(symbol) {
+  var night = /_night$/.test(symbol);
+  var base = symbol.replace(/_(day|night|polartwilight)$/, "");
+  if (base.indexOf("thunder") >= 0) return { icon: "thunder", label: "Thunderstorms" };
+  if (base.indexOf("sleet") >= 0) return { icon: "sleet", label: "Sleet" };
+  if (base.indexOf("snow") >= 0) {
+    return { icon: "snow", label: base.indexOf("heavy") === 0 ? "Heavy snow" : base.indexOf("light") === 0 ? "Light snow" : "Snow" };
+  }
+  if (base.indexOf("heavyrain") >= 0) return { icon: "heavy-rain", label: "Heavy rain" };
+  if (base.indexOf("rain") >= 0) {
+    var light = base.indexOf("light") === 0;
+    return { icon: light ? "drizzle" : "rain",
+             label: base.indexOf("showers") >= 0 ? "Rain showers" : light ? "Light rain" : "Rain" };
+  }
+  if (base === "fog") return { icon: "fog", label: "Fog" };
+  if (base === "cloudy") return { icon: "cloudy", label: "Overcast" };
+  if (base === "partlycloudy") return { icon: night ? "partly-night" : "partly-day", label: "Partly cloudy" };
+  if (base === "fair") return { icon: night ? "clear-night" : "partly-day", label: night ? "Mostly clear" : "Mostly sunny" };
+  return { icon: night ? "clear-night" : "clear-day", label: night ? "Clear" : "Sunny" };
+}
+
+function symbolOf(entry) {
+  var d = entry.data;
+  return (d.next_1_hours && d.next_1_hours.summary.symbol_code) ||
+         (d.next_6_hours && d.next_6_hours.summary.symbol_code) ||
+         (d.next_12_hours && d.next_12_hours.summary.symbol_code) || "cloudy";
+}
+function num(v) { return typeof v === "number" && isFinite(v) ? v : null; }
+
+function shapeWeather(entries) {
+  var now = Date.now();
+  var currentIdx = 0;
+  entries.forEach(function (e, i) { if (new Date(e.time).getTime() <= now) currentIdx = i; });
+  var current = entries[currentIdx] || entries[0];
+  if (!current) throw new Error("empty forecast");
+  var d = current.data.instant.details;
+  var currentDesc = describe(symbolOf(current));
+
+  var tz = cfg.timezone;
+  try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); }
+  catch (e) { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; }
+  var dateFmt = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" });
+  var hourFmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hour12: false });
+  var weekdayFmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short" });
+  var todayKey = dateFmt.format(new Date(now));
+
+  var buckets = {};
+  var order = [];
+  entries.forEach(function (entry) {
+    var when = new Date(entry.time);
+    var key = dateFmt.format(when);
+    var bucket = buckets[key];
+    if (!bucket) {
+      bucket = buckets[key] = {
+        date: key, weekday: weekdayFmt.format(when), highs: [], lows: [],
+        precip: 0, midday: null, fallbackSymbol: symbolOf(entry)
+      };
+      order.push(key);
+    }
+    var temp = num(entry.data.instant.details.air_temperature);
+    if (temp !== null) { bucket.highs.push(temp); bucket.lows.push(temp); }
+    var six = entry.data.next_6_hours && entry.data.next_6_hours.details;
+    if (six && six.air_temperature_max !== undefined) bucket.highs.push(six.air_temperature_max);
+    if (six && six.air_temperature_min !== undefined) bucket.lows.push(six.air_temperature_min);
+    var hourly = entry.data.next_1_hours && entry.data.next_1_hours.details &&
+                 entry.data.next_1_hours.details.precipitation_amount;
+    bucket.precip += (hourly !== undefined && hourly !== null) ? hourly
+                   : (six && six.precipitation_amount) || 0;
+    var hour = Number(hourFmt.format(when)) % 24;
+    var distance = Math.abs(hour - 13);
+    if (!bucket.midday || distance < bucket.midday.distance) {
+      bucket.midday = { distance: distance, symbol: symbolOf(entry) };
+    }
+  });
+
+  var allDays = order.map(function (k) { return buckets[k]; })
+    .filter(function (b) { return b.highs.length > 0; })
+    .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  var days = allDays.filter(function (b) { return b.date > todayKey; }).slice(0, 5).map(function (b) {
+    var desc = describe(b.midday ? b.midday.symbol : b.fallbackSymbol);
+    return {
+      date: b.date, weekday: b.weekday,
+      highC: Math.max.apply(null, b.highs), lowC: Math.min.apply(null, b.lows),
+      icon: desc.icon, label: desc.label,
+      precipMm: Math.round(b.precip * 10) / 10
+    };
+  });
+
+  var hours = entries
+    .filter(function (e) { return new Date(e.time).getTime() > now && e.data.next_1_hours; })
+    .slice(0, 12)
+    .map(function (e) {
+      var temp = num(e.data.instant.details.air_temperature);
+      if (temp === null) return null;
+      var desc = describe(symbolOf(e));
+      return {
+        time: e.time, tempC: temp, icon: desc.icon, label: desc.label,
+        precipMm: num(e.data.next_1_hours.details && e.data.next_1_hours.details.precipitation_amount)
+      };
+    })
+    .filter(Boolean);
+
+  return {
+    fetchedAt: new Date().toISOString(),
+    locationName: cfg.locationName,
+    latitude: cfg.latitude,
+    longitude: cfg.longitude,
+    timezone: tz,
+    current: {
+      tempC: num(d.air_temperature) || 0,
+      feelsC: num(d.apparent_air_temperature),
+      label: currentDesc.label,
+      icon: currentDesc.icon,
+      humidity: num(d.relative_humidity),
+      windMs: num(d.wind_speed),
+      windDir: num(d.wind_from_direction),
+      pressureHpa: num(d.air_pressure_at_sea_level),
+      dewPointC: num(d.dew_point_temperature),
+      precipMm: num(current.data.next_1_hours && current.data.next_1_hours.details &&
+                    current.data.next_1_hours.details.precipitation_amount)
+    },
+    days: days,
+    hours: hours
+  };
+}
+
+var TILE_COLORS = ["#00c853", "#00b8d4", "#f2c914", "#12b5a5", "#2f9be8"];
+var COMPASS = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+var weatherData = null;
+var weatherStale = false;
+var weatherFetching = false;
+
+function tempText(c) {
+  return c === null || c === undefined ? "—" : Math.round(cfg.unit === "F" ? c * 1.8 + 32 : c) + "°";
+}
+function precipText(mm) {
+  if (mm === null || mm === undefined) return "—";
+  return cfg.unit === "F" ? (mm / 25.4).toFixed(2) + " in" : mm.toFixed(1) + " mm";
+}
+
+function renderWeather() {
+  var box = $("weather");
+  if (!weatherData || !weatherData.current) return;
+  var w = weatherData;
+  var c = w.current;
+  box.className = "weather-half";
+  box.setAttribute("aria-label", "Weather for " + w.locationName);
+
+  var tiles = '<div class="tile tile-now" style="background:' + TILE_COLORS[0] + '">' +
+    '<div class="tile-name">Now</div>' + iconSvg(c.icon, "tile-icon") +
+    '<div class="tile-temp">' + tempText(c.tempC) + "</div>" +
+    '<div class="tile-cond">' + esc(c.label) + "</div>" +
+    '<div class="tile-rain">' + (c.feelsC !== null ? "Feels like " + tempText(c.feelsC) : "") + "</div></div>";
+
+  if (cfg.forecastMode === "days") {
+    tiles += w.days.slice(0, 4).map(function (d, i) {
+      return '<div class="tile" style="background:' + TILE_COLORS[i + 1] + '" title="' + esc(d.label) + '">' +
+        '<div class="tile-name">' + esc(d.weekday) + "</div>" + iconSvg(d.icon, "tile-icon") +
+        '<div class="tile-temp">' + tempText(d.highC) + '<span class="low">/' + tempText(d.lowC) + "</span></div>" +
+        '<div class="tile-cond">' + esc(d.label) + "</div>" +
+        '<div class="tile-rain">' + (d.precipMm >= 0.5 ? precipText(d.precipMm) : "") + "</div></div>";
+    }).join("");
+  } else {
+    tiles += w.hours.filter(function (_, i) { return i % 2 === 1; }).slice(0, 4).map(function (h, i) {
+      var when;
+      try { when = new Date(h.time).toLocaleTimeString("en-US", { hour: "numeric", timeZone: w.timezone || cfg.timezone }); }
+      catch (e) { when = new Date(h.time).toLocaleTimeString("en-US", { hour: "numeric" }); }
+      return '<div class="tile" style="background:' + TILE_COLORS[i + 1] + '" title="' + esc(h.label) + '">' +
+        '<div class="tile-name">' + esc(when) + "</div>" + iconSvg(h.icon, "tile-icon") +
+        '<div class="tile-temp">' + tempText(h.tempC) + "</div>" +
+        '<div class="tile-cond">' + esc(h.label) + "</div>" +
+        '<div class="tile-rain">' + (h.precipMm !== null && h.precipMm >= 0.2 ? precipText(h.precipMm) : "") + "</div></div>";
+    }).join("");
+  }
+
+  /* MET Norway doesn't publish visibility, so the sixth slot shows the
+     next hour's precipitation instead of a made-up number. */
+  var wind = c.windMs === null ? "—"
+    : Math.round(cfg.unit === "F" ? c.windMs * 2.237 : c.windMs * 3.6) + (cfg.unit === "F" ? " mph" : " km/h") +
+      (c.windDir !== null && c.windMs > 0.4 ? " " + COMPASS[Math.round(c.windDir / 22.5) % 16] : "");
+  var details = [
+    ["Feels like", tempText(c.feelsC)],
+    ["Humidity", c.humidity === null ? "—" : Math.round(c.humidity) + "%"],
+    ["Wind", wind],
+    ["Pressure", c.pressureHpa === null ? "—"
+      : cfg.unit === "F" ? (c.pressureHpa * 0.02953).toFixed(2) + " inHg" : Math.round(c.pressureHpa) + " hPa"],
+    ["Dew point", tempText(c.dewPointC)],
+    ["Rain, next hour", precipText(c.precipMm)]
+  ];
+  var updated = new Date(w.fetchedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+  box.innerHTML =
+    '<div class="tiles">' + tiles + "</div>" +
+    '<div class="details"><div class="details-head">' +
+      '<div class="details-place">' + esc(w.locationName) + "</div>" +
+      '<div class="details-updated">' + (weatherStale ? "Last update " : "Updated ") + esc(updated) + " · MET Norway</div>" +
+    '</div><div class="details-grid">' +
+      details.map(function (pair) {
+        return '<div><div class="detail-label">' + esc(pair[0]) + '</div><div class="detail-value">' + esc(pair[1]) + "</div></div>";
+      }).join("") +
+    "</div></div>";
+}
+
+function renderWeatherMessage(title, body, showRetry) {
+  var box = $("weather");
+  box.className = "weather-half weather-message";
+  box.setAttribute("aria-label", "Weather");
+  box.innerHTML =
+    '<div class="weather-message-title">' + esc(title) + "</div>" +
+    (body ? '<div class="weather-message-body">' + esc(body) + "</div>" : "") +
+    (showRetry ? '<button type="button" class="retry-btn" id="weather-retry"' +
+      (weatherFetching ? " disabled" : "") + ">" + (weatherFetching ? "Retrying…" : "Retry weather") + "</button>" : "");
+  var btn = $("weather-retry");
+  if (btn) btn.addEventListener("click", function () { fetchWeather(); });
+}
+
+function sameLocation(w) {
+  return w && Math.abs(w.latitude - cfg.latitude) < 0.001 && Math.abs(w.longitude - cfg.longitude) < 0.001;
+}
+
+function fetchWeather() {
+  if (weatherFetching) return;
+  weatherFetching = true;
+  if (!weatherData) renderWeatherMessage("Loading weather…", "", false);
+  var url = "https://api.met.no/weatherapi/locationforecast/2.0/complete" +
+            "?lat=" + cfg.latitude.toFixed(4) + "&lon=" + cfg.longitude.toFixed(4);
+  var controller = ("AbortController" in window) ? new AbortController() : null;
+  var timer = controller ? window.setTimeout(function () { controller.abort(); }, 15000) : null;
+  fetch(url, controller ? { signal: controller.signal } : {})
+    .then(function (res) {
+      if (!res.ok) throw new Error("MET Norway answered " + res.status);
+      return res.json();
+    })
+    .then(function (body) {
+      var entries = (body.properties && body.properties.timeseries) || [];
+      if (!entries.length) throw new Error("MET Norway sent an empty forecast");
+      weatherData = shapeWeather(entries);
+      weatherStale = false;
+      storeSet(WEATHER_KEY, weatherData);
+      renderWeather();
+    })
+    .catch(function (error) {
+      if (weatherData && sameLocation(weatherData)) {
+        weatherStale = true;
+        renderWeather();
+      } else {
+        weatherData = null;
+        renderWeatherMessage(
+          "Weather unavailable for " + cfg.locationName,
+          (error && error.name === "AbortError" ? "The weather service took too long to answer."
+            : "The weather service didn't answer" + (error && error.message ? " (" + error.message + ")" : "") + ".") +
+            " The clocks keep running either way, and the forecast retries on its own.",
+          true
+        );
+      }
+    })
+    .then(function () {
+      weatherFetching = false;
+      if (timer) window.clearTimeout(timer);
+      var btn = $("weather-retry");
+      if (btn) { btn.disabled = false; btn.textContent = "Retry weather"; }
+    });
+}
+
+/* ==================================================================
+   Chrome: tally, fullscreen, wake lock
+   ================================================================== */
+
+$("tally").addEventListener("click", function () {
+  var on = this.dataset.on !== "true";
+  this.dataset.on = on ? "true" : "false";
+  this.setAttribute("aria-pressed", on ? "true" : "false");
+  this.setAttribute("aria-label", on ? "On air. Tap to clear the tally" : "Tap to light the on-air tally");
+  $("tally-text").textContent = on ? "ON AIR" : "READY";
+});
+
+$("fullscreen-btn").addEventListener("click", function () {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+    else document.documentElement.requestFullscreen().catch(function () {});
+  } catch (e) { /* fullscreen isn't available here */ }
+});
+
+/* A studio monitor should never dim mid-service if the browser allows it. */
+function grabWakeLock() {
+  if (navigator.wakeLock && document.visibilityState === "visible") {
+    navigator.wakeLock.request("screen").catch(function () {});
+  }
+}
+grabWakeLock();
+document.addEventListener("visibilitychange", function () {
+  grabWakeLock();
+  if (document.visibilityState === "visible") {
+    /* Catch up the weather after a long sleep, but don't hammer MET. */
+    if (!weatherData || Date.now() - new Date(weatherData.fetchedAt).getTime() > 15 * 60 * 1000) fetchWeather();
+  }
+});
+
+/* ==================================================================
+   Settings sheet
+   ================================================================== */
+
+var form = null;
+var SEGMENTS = [
+  ["Units", "unit", [["F", "°F"], ["C", "°C"]]],
+  ["Forecast", "forecastMode", [["days", "Days"], ["hours", "Hours"]]],
+  ["LED clock", "hourFormat", [["12", "12h"], ["24", "24h"]]]
+];
+
+function renderSegments() {
+  var row = $("segmented-row");
+  row.innerHTML = "";
+  SEGMENTS.forEach(function (seg) {
+    var wrap = document.createElement("div");
+    var label = document.createElement("span");
+    label.className = "field-label";
+    label.textContent = seg[0];
+    wrap.appendChild(label);
+    var group = document.createElement("div");
+    group.className = "segmented";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", seg[0]);
+    seg[2].forEach(function (opt) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = opt[1];
+      b.setAttribute("aria-pressed", form[seg[1]] === opt[0] ? "true" : "false");
+      b.addEventListener("click", function () { form[seg[1]] = opt[0]; renderSegments(); });
+      group.appendChild(b);
+    });
+    wrap.appendChild(group);
+    row.appendChild(wrap);
+  });
+}
+
+function syncPlaceFields() {
+  $("place-current").innerHTML =
+    "<strong>" + esc(form.locationName) + '</strong><span class="coords"> · ' +
+    Number(form.latitude).toFixed(3) + ", " + Number(form.longitude).toFixed(3) + "</span>";
+  $("f-lat").value = form.latitude;
+  $("f-lon").value = form.longitude;
+  $("f-place-name").value = form.locationName;
+  $("f-tz").value = form.timezone;
+}
+
+function openSettings() {
+  form = {};
+  for (var k in cfg) form[k] = cfg[k];
+  $("f-studio-label").value = form.studioLabel;
+  $("f-center-top").value = form.centerTop;
+  $("f-center-bottom").value = form.centerBottom;
+  $("place-query").value = "";
+  $("search-note").hidden = true;
+  $("place-list").hidden = true;
+  $("place-list").innerHTML = "";
+  $("form-error").hidden = true;
+  syncPlaceFields();
+  renderSegments();
+  $("sheet-backdrop").hidden = false;
+}
+function closeSettings() { $("sheet-backdrop").hidden = true; }
+
+$("settings-btn").addEventListener("click", openSettings);
+$("sheet-close").addEventListener("click", closeSettings);
+$("sheet-backdrop").addEventListener("click", function (e) { if (e.target === this) closeSettings(); });
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && !$("sheet-backdrop").hidden) closeSettings();
+});
+
+$("place-search").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var query = $("place-query").value.trim();
+  var note = $("search-note");
+  var list = $("place-list");
+  if (query.length < 2) {
+    note.textContent = "Type at least two letters of a city name.";
+    note.hidden = false;
+    return;
+  }
+  var btn = $("place-search-btn");
+  btn.disabled = true;
+  btn.textContent = "…";
+  note.hidden = true;
+  fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(query) +
+        "&count=6&language=en&format=json")
+    .then(function (res) {
+      if (!res.ok) throw new Error("Place search answered " + res.status);
+      return res.json();
+    })
+    .then(function (body) {
+      var results = body.results || [];
+      list.innerHTML = "";
+      if (!results.length) {
+        list.hidden = true;
+        note.textContent = "No places matched that name.";
+        note.hidden = false;
+        return;
+      }
+      results.forEach(function (r) {
+        var name = r.admin1 ? r.name + ", " + r.admin1 : r.name;
+        var detail = [r.admin2, r.admin1, r.country].filter(Boolean).join(", ");
+        var li = document.createElement("li");
+        var b = document.createElement("button");
+        b.type = "button";
+        b.innerHTML = '<span class="name">' + esc(name) + '</span><span class="detail">' + esc(detail) + "</span>";
+        b.addEventListener("click", function () {
+          form.locationName = name;
+          form.latitude = r.latitude;
+          form.longitude = r.longitude;
+          form.timezone = r.timezone || "UTC";
+          list.hidden = true;
+          list.innerHTML = "";
+          $("place-query").value = "";
+          syncPlaceFields();
+        });
+        li.appendChild(b);
+        list.appendChild(li);
+      });
+      list.hidden = false;
+    })
+    .catch(function (error) {
+      note.textContent = (error && error.message) || "Place search didn't answer. You can still enter coordinates by hand.";
+      note.hidden = false;
+    })
+    .then(function () { btn.disabled = false; btn.textContent = "Search"; });
+});
+
+$("save-btn").addEventListener("click", function () {
+  var error = $("form-error");
+  function fail(msg) { error.textContent = msg; error.hidden = false; }
+
+  form.studioLabel = $("f-studio-label").value.trim();
+  form.centerTop = $("f-center-top").value.trim();
+  form.centerBottom = $("f-center-bottom").value.trim();
+  form.latitude = Number($("f-lat").value);
+  form.longitude = Number($("f-lon").value);
+  form.locationName = $("f-place-name").value.trim();
+  form.timezone = $("f-tz").value.trim() || "UTC";
+
+  if (!form.locationName) return fail("Give the weather location a name first.");
+  if (!isFinite(form.latitude) || !isFinite(form.longitude) ||
+      form.latitude < -90 || form.latitude > 90 || form.longitude < -180 || form.longitude > 180) {
+    return fail("Latitude and longitude need to be real coordinates.");
+  }
+  try { new Intl.DateTimeFormat("en-US", { timeZone: form.timezone }); }
+  catch (e) { return fail("That timezone isn't one the browser knows. Try America/New_York."); }
+  error.hidden = true;
+
+  var locationChanged =
+    Math.abs(form.latitude - cfg.latitude) > 0.0001 ||
+    Math.abs(form.longitude - cfg.longitude) > 0.0001 ||
+    form.timezone !== cfg.timezone;
+  cfg = form;
+  storeSet(SETTINGS_KEY, cfg);
+  applyFaceLabels();
+  lastDateKey = ""; /* repaint the date line on the next tick */
+  closeSettings();
+  if (locationChanged) {
+    weatherData = null;
+    weatherStale = false;
+    fetchWeather();
+  } else if (weatherData) {
+    weatherData.locationName = cfg.locationName;
+    renderWeather();
+  }
+});
+
+/* ==================================================================
+   Start
+   ================================================================== */
+
+buildFace();
+buildStrip();
+applyFaceLabels();
+tick();
+
+/* Show the last good forecast for this location right away, then refresh. */
+var cached = storeGet(WEATHER_KEY);
+if (cached && cached.current && sameLocation(cached)) {
+  weatherData = cached;
+  weatherData.locationName = cfg.locationName;
+  weatherStale = Date.now() - new Date(cached.fetchedAt).getTime() > 20 * 60 * 1000;
+  renderWeather();
+}
+fetchWeather();
+window.setInterval(fetchWeather, 15 * 60 * 1000);
+</script>
+</body>
+</html>
