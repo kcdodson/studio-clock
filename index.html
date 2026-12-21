@@ -14,6 +14,11 @@
   only the weather needs a network connection. Weather comes from MET
   Norway's keyless Locationforecast API (api.met.no, CC BY 4.0) and city
   search from Open-Meteo geocoding, both fetched straight from the browser.
+  The state or region line on the analog face follows the selected weather
+  location: it comes with the city search result, and coordinates entered
+  by hand get one keyless reverse-geocode lookup from BigDataCloud. Typing
+  your own text into that field wins over the automatic state and stays
+  put through later location changes, until you tap Auto or clear it.
 
   Settings (labels, location, units) save in this browser's localStorage,
   so each monitor remembers its own setup. The seven-segment face is
@@ -371,7 +376,11 @@
   .field { margin-bottom: 16px; }
   .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
-  @media (max-width: 460px) { .field-row-3 { grid-template-columns: 1fr; } }
+  @media (max-width: 460px) {
+    .field-row-3 { grid-template-columns: 1fr; }
+    /* A state name plus the Auto button needs more than half a phone. */
+    .labels-row { grid-template-columns: 1fr; gap: 0; }
+  }
   .field-label {
     display: block;
     margin-bottom: 4px;
@@ -392,7 +401,26 @@
     outline: none;
   }
   .field input:focus { border-color: var(--signal-cyan); }
-  .field-note { margin: -6px 0 16px; font-size: 12px; color: var(--dim); }
+  /* The state field auto-fills from the location but stays a real input,
+     with Auto beside it as the way back from your own text. */
+  .region-field { display: flex; gap: 8px; }
+  .region-field input { flex: 1; min-width: 0; }
+  .auto-btn {
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: none;
+    color: var(--signal-cyan);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 0 12px;
+    cursor: pointer;
+    min-height: 42px;
+  }
+  .auto-btn:hover:not(:disabled) { border-color: var(--signal-cyan); }
+  .auto-btn:disabled { color: var(--dim); opacity: 0.55; cursor: default; }
+  .field-note { margin: -6px 0 16px; font-size: 12px; line-height: 1.5; color: var(--dim); }
+  details.coords-edit .field-note { margin: 2px 0 12px; }
   .place-current {
     margin-bottom: 8px;
     border: 1px solid var(--border);
@@ -476,6 +504,7 @@
     cursor: pointer;
     min-height: 48px;
   }
+  .save-btn:disabled { opacity: 0.6; cursor: default; }
   .sheet-foot { margin: 12px 0 0; text-align: center; font-size: 12px; color: var(--dim); }
 
   /* -------------------------------------------------------- portrait
@@ -563,17 +592,21 @@
       <input type="text" id="f-studio-label" maxlength="24" placeholder="STUDIO" />
     </div>
 
-    <div class="field-row">
+    <div class="field-row labels-row">
       <div class="field">
         <label class="field-label" for="f-center-top">Clock face, top</label>
         <input type="text" id="f-center-top" maxlength="24" placeholder="STUDIO" />
       </div>
       <div class="field">
-        <label class="field-label" for="f-center-bottom">Clock face, bottom</label>
-        <input type="text" id="f-center-bottom" maxlength="24" placeholder="TENNESSEE" />
+        <label class="field-label" for="f-region">Clock face, state</label>
+        <div class="region-field">
+          <input type="text" id="f-region" maxlength="40" placeholder="TENNESSEE" aria-describedby="region-status" />
+          <button type="button" class="auto-btn" id="region-auto-btn"
+                  aria-label="Use the state or region from the selected location">Auto</button>
+        </div>
       </div>
     </div>
-    <p class="field-note">Leave a label blank to hide it. Try your church, room, or call sign.</p>
+    <p class="field-note" id="region-status" role="status"></p>
 
     <div class="field">
       <span class="field-label">Weather location</span>
@@ -607,6 +640,7 @@
           <input type="text" id="f-tz" maxlength="64" placeholder="America/New_York" />
         </div>
       </div>
+      <p class="field-note">Saving new coordinates looks up their state or region. That updates the automatic state line, but it won't replace text you've typed yourself. If the lookup can't answer, the automatic state stays as it was.</p>
     </details>
 
     <div class="field-row-3 field" id="segmented-row"></div>
@@ -628,7 +662,17 @@
 var DEFAULTS = {
   studioLabel: "STUDIO",
   centerTop: "STUDIO",
-  centerBottom: "TENNESSEE",
+  /* The line under centerTop on the analog face, kept in two parts.
+     regionName is the automatic value: the state, region, or (failing
+     both) country of the weather location, captured whenever the location
+     changes. regionOverride and regionManual hold the person's own text
+     when they've typed something different; while that flag is on the face
+     shows their text and location changes only update regionName
+     underneath, so Auto can always bring back the current location's
+     state rather than a stale one. */
+  regionName: "Tennessee",
+  regionOverride: "",
+  regionManual: false,
   locationName: "Sale Creek, Tennessee",
   latitude: 35.38229,
   longitude: -85.10884,
@@ -648,6 +692,25 @@ function storeSet(key, value) {
   try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* keep running */ }
 }
 
+/* Set at load when older saved settings don't say which state their
+   location is in; the start-up code resolves it from the coordinates. */
+var regionNeedsLookup = false;
+
+function regionFromLocationName(name) {
+  var parts = String(name || "").split(",");
+  return parts.length > 1 ? parts[parts.length - 1].trim() : "";
+}
+
+/* What the face shows: the person's own text while their override flag is
+   on, otherwise the state the location supplies. Weather refreshes never
+   touch either part, so an override can't be reverted behind their back. */
+function effectiveRegion(source) {
+  var typed = String((source && source.regionOverride) || "").trim();
+  return source && source.regionManual && typed
+    ? typed
+    : String((source && source.regionName) || "").trim();
+}
+
 function loadSettings() {
   var saved = storeGet(SETTINGS_KEY);
   var cfg = {};
@@ -657,7 +720,28 @@ function loadSettings() {
       if (typeof saved[key] === typeof DEFAULTS[key] && saved[key] !== "") cfg[key] = saved[key];
       else if (saved[key] === "" && /Label|center/.test(key)) cfg[key] = "";
     }
+    if (typeof saved.regionName !== "string" || !saved.regionName.trim()) {
+      /* Settings saved before the state line followed the location. The
+         location name usually carries it ("Sale Creek, Tennessee" keeps
+         showing TENNESSEE); when it doesn't, show whatever the old
+         free-text line said while a coordinate lookup finds the real one.
+         That old text deliberately doesn't become a manual override: for
+         anyone who'd already moved the clock to Atlanta, it still said
+         TENNESSEE simply because nothing used to update it. */
+      var fromName = regionFromLocationName(cfg.locationName);
+      if (fromName) {
+        cfg.regionName = fromName;
+      } else {
+        cfg.regionName = (typeof saved.centerBottom === "string" && saved.centerBottom.trim())
+          || DEFAULTS.regionName;
+        regionNeedsLookup = true;
+      }
+    }
   }
+  cfg.regionName = String(cfg.regionName || "").trim() || DEFAULTS.regionName;
+  cfg.regionOverride = String(cfg.regionOverride || "").trim();
+  if (!cfg.regionOverride) cfg.regionManual = false;
+  if (!cfg.regionManual) cfg.regionOverride = "";
   if (!isFinite(cfg.latitude) || !isFinite(cfg.longitude)) {
     cfg.latitude = DEFAULTS.latitude; cfg.longitude = DEFAULTS.longitude;
   }
@@ -767,8 +851,16 @@ function buildFace() {
 function applyFaceLabels() {
   faceTop.textContent = (cfg.centerTop || "").toUpperCase();
   faceTop.setAttribute("font-size", (cfg.centerTop || "").length > 10 ? 54 : 72);
-  faceBottom.textContent = (cfg.centerBottom || "").toUpperCase();
-  faceBottom.setAttribute("font-size", (cfg.centerBottom || "").length > 12 ? 36 : 44);
+  var region = effectiveRegion(cfg).toUpperCase();
+  faceBottom.textContent = region;
+  /* TENNESSEE keeps the size and tracking it always had; longer regions
+     (DISTRICT OF COLUMBIA, NORTH RHINE-WESTPHALIA) step both down so the
+     line stays inside the face instead of running under the numerals. */
+  var rLen = region.length;
+  var rSize = rLen <= 10 ? [44, 16] : rLen <= 14 ? [40, 12] : rLen <= 18 ? [34, 8]
+            : rLen <= 24 ? [28, 5] : rLen <= 32 ? [24, 3] : [20, 2];
+  faceBottom.setAttribute("font-size", rSize[0]);
+  faceBottom.setAttribute("letter-spacing", rSize[1]);
   var label = $("studio-label");
   label.textContent = (cfg.studioLabel || "").toUpperCase();
   label.style.display = cfg.studioLabel ? "" : "none";
@@ -1188,10 +1280,48 @@ document.addEventListener("visibilitychange", function () {
 });
 
 /* ==================================================================
+   Which state is that in? — a city picked from search already knows
+   (Open-Meteo sends admin1, falling back to the country), so this
+   lookup only runs for coordinates entered by hand, and once for
+   settings saved before the face followed the location. BigDataCloud's
+   client endpoint needs no key and allows cross-origin calls, which
+   keeps it working from GitHub Pages and from a file opened off disk.
+   It resolves to null rather than rejecting: a lookup that can't answer
+   (offline, mid-ocean, slow) should leave the automatic state as it was,
+   never blank the face or block a save. It still runs while someone's own
+   text is showing, because Auto has to know where the clock lives now.
+   ================================================================== */
+
+function lookupRegion(latitude, longitude) {
+  var controller = ("AbortController" in window) ? new AbortController() : null;
+  var timer = controller ? window.setTimeout(function () { controller.abort(); }, 8000) : null;
+  function done(value) {
+    if (timer) window.clearTimeout(timer);
+    return value;
+  }
+  return fetch("https://api.bigdatacloud.net/data/reverse-geocode-client" +
+               "?latitude=" + latitude + "&longitude=" + longitude + "&localityLanguage=en",
+               controller ? { signal: controller.signal } : {})
+    .then(function (res) {
+      if (!res.ok) throw new Error("Reverse geocode answered " + res.status);
+      return res.json();
+    })
+    .then(function (body) {
+      return done(String((body && (body.principalSubdivision || body.countryName)) || "").trim() || null);
+    })
+    .catch(function () { return done(null); });
+}
+
+/* ==================================================================
    Settings sheet
    ================================================================== */
 
 var form = null;
+/* The coordinates form.regionName belongs to. Saving coordinates that
+   differ from these means someone typed them by hand, so the state has
+   to be looked up again; a city picked from search updates both. */
+var regionLatitude = null;
+var regionLongitude = null;
 var SEGMENTS = [
   ["Units", "unit", [["F", "°F"], ["C", "°C"]]],
   ["Forecast", "forecastMode", [["days", "Days"], ["hours", "Hours"]]],
@@ -1224,6 +1354,53 @@ function renderSegments() {
   });
 }
 
+function sameRegionText(a, b) {
+  return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+}
+
+/* Read the state field into the form. Text that differs from the
+   location's state is an override and sets the flag; an empty field, or
+   text that just repeats the automatic state, means automatic. An
+   override that happens to match a newly picked location stays an
+   override, which is why the flag is checked as well as the text. */
+function captureRegionField() {
+  var typed = $("f-region").value.trim();
+  if (!typed) {
+    form.regionManual = false;
+    form.regionOverride = "";
+  } else if (!sameRegionText(typed, form.regionName) ||
+             (form.regionManual && sameRegionText(typed, form.regionOverride))) {
+    form.regionManual = true;
+    form.regionOverride = typed;
+  } else {
+    form.regionManual = false;
+    form.regionOverride = "";
+  }
+}
+
+function updateRegionStatus() {
+  var typed = $("f-region").value.trim();
+  var auto = form.regionName || "";
+  $("f-region").placeholder = auto.toUpperCase();
+  /* Auto has nothing to do while the field already shows the automatic
+     state; it comes back for an override, or for an emptied field. */
+  $("region-auto-btn").disabled = !!typed && !form.regionManual;
+  $("region-status").textContent =
+    (!typed
+      ? "The state field is empty, so saving will bring back " + auto + " from your selected location."
+      : form.regionManual
+        ? "The state line is your own text, so changing the location won't replace it. " +
+          "Your selected location is in " + auto + "; tap Auto, or clear the field and save, to go back to that."
+        : "The state line is automatic, from your weather location below. " +
+          "Type something else if you'd rather have your own text there, and location changes won't touch it.") +
+    " Leave the top label blank to hide that one.";
+}
+
+function syncRegionField() {
+  $("f-region").value = effectiveRegion(form);
+  updateRegionStatus();
+}
+
 function syncPlaceFields() {
   $("place-current").innerHTML =
     "<strong>" + esc(form.locationName) + '</strong><span class="coords"> · ' +
@@ -1232,14 +1409,19 @@ function syncPlaceFields() {
   $("f-lon").value = form.longitude;
   $("f-place-name").value = form.locationName;
   $("f-tz").value = form.timezone;
+  /* Shows the override while one is set, the new location's state
+     otherwise, so picking a city visibly refills an automatic field and
+     visibly leaves a typed one alone. */
+  syncRegionField();
 }
 
 function openSettings() {
   form = {};
   for (var k in cfg) form[k] = cfg[k];
+  regionLatitude = form.latitude;
+  regionLongitude = form.longitude;
   $("f-studio-label").value = form.studioLabel;
   $("f-center-top").value = form.centerTop;
-  $("f-center-bottom").value = form.centerBottom;
   $("place-query").value = "";
   $("search-note").hidden = true;
   $("place-list").hidden = true;
@@ -1250,6 +1432,24 @@ function openSettings() {
   $("sheet-backdrop").hidden = false;
 }
 function closeSettings() { $("sheet-backdrop").hidden = true; }
+
+$("f-region").addEventListener("input", function () {
+  if (!form) return;
+  captureRegionField();
+  updateRegionStatus();
+});
+
+/* The way back: drop the override and refill from the location that's
+   selected right now, including one picked a moment ago in this sheet.
+   Clearing the field and saving does the same thing, for anyone who
+   reaches for that first; the field isn't refilled the instant it empties,
+   though, or select-all-and-retype would fight them. */
+$("region-auto-btn").addEventListener("click", function () {
+  if (!form) return;
+  form.regionManual = false;
+  form.regionOverride = "";
+  syncRegionField();
+});
 
 $("settings-btn").addEventListener("click", openSettings);
 $("sheet-close").addEventListener("click", closeSettings);
@@ -1288,17 +1488,31 @@ $("place-search").addEventListener("submit", function (e) {
         return;
       }
       results.forEach(function (r) {
-        var name = r.admin1 ? r.name + ", " + r.admin1 : r.name;
+        /* admin1 is the state or region (Georgia, England, Ontario); a few
+           places don't carry one, and there the country is the honest
+           line for the face. */
+        var autoRegion = String(r.admin1 || r.country || "").trim();
+        var name = autoRegion ? r.name + ", " + autoRegion : r.name;
         var detail = [r.admin2, r.admin1, r.country].filter(Boolean).join(", ");
         var li = document.createElement("li");
         var b = document.createElement("button");
         b.type = "button";
         b.innerHTML = '<span class="name">' + esc(name) + '</span><span class="detail">' + esc(detail) + "</span>";
         b.addEventListener("click", function () {
+          /* Capture first, so text typed in this sheet, even before saving,
+             counts as an override and survives the city pick. */
+          captureRegionField();
           form.locationName = name;
           form.latitude = r.latitude;
           form.longitude = r.longitude;
           form.timezone = r.timezone || "UTC";
+          if (autoRegion) {
+            form.regionName = autoRegion;
+            regionLatitude = r.latitude;
+            regionLongitude = r.longitude;
+          }
+          /* No region in the result: regionLatitude keeps pointing at the
+             old place, so saving reverse-geocodes these coordinates. */
           list.hidden = true;
           list.innerHTML = "";
           $("place-query").value = "";
@@ -1317,42 +1531,71 @@ $("place-search").addEventListener("submit", function (e) {
 });
 
 $("save-btn").addEventListener("click", function () {
+  var btn = this;
+  if (btn.disabled) return;
   var error = $("form-error");
   function fail(msg) { error.textContent = msg; error.hidden = false; }
+  /* The state lookup below can outlive this sheet, so hold on to the form
+     being saved rather than trusting the global to still point at it. */
+  var toSave = form;
 
-  form.studioLabel = $("f-studio-label").value.trim();
-  form.centerTop = $("f-center-top").value.trim();
-  form.centerBottom = $("f-center-bottom").value.trim();
-  form.latitude = Number($("f-lat").value);
-  form.longitude = Number($("f-lon").value);
-  form.locationName = $("f-place-name").value.trim();
-  form.timezone = $("f-tz").value.trim() || "UTC";
+  toSave.studioLabel = $("f-studio-label").value.trim();
+  toSave.centerTop = $("f-center-top").value.trim();
+  /* Sets or clears the override flag from what's in the field, so an
+     emptied field goes back to automatic on this save. */
+  captureRegionField();
+  toSave.latitude = Number($("f-lat").value);
+  toSave.longitude = Number($("f-lon").value);
+  toSave.locationName = $("f-place-name").value.trim();
+  toSave.timezone = $("f-tz").value.trim() || "UTC";
 
-  if (!form.locationName) return fail("Give the weather location a name first.");
-  if (!isFinite(form.latitude) || !isFinite(form.longitude) ||
-      form.latitude < -90 || form.latitude > 90 || form.longitude < -180 || form.longitude > 180) {
+  if (!toSave.locationName) return fail("Give the weather location a name first.");
+  if (!isFinite(toSave.latitude) || !isFinite(toSave.longitude) ||
+      toSave.latitude < -90 || toSave.latitude > 90 || toSave.longitude < -180 || toSave.longitude > 180) {
     return fail("Latitude and longitude need to be real coordinates.");
   }
-  try { new Intl.DateTimeFormat("en-US", { timeZone: form.timezone }); }
+  try { new Intl.DateTimeFormat("en-US", { timeZone: toSave.timezone }); }
   catch (e) { return fail("That timezone isn't one the browser knows. Try America/New_York."); }
   error.hidden = true;
 
-  var locationChanged =
-    Math.abs(form.latitude - cfg.latitude) > 0.0001 ||
-    Math.abs(form.longitude - cfg.longitude) > 0.0001 ||
-    form.timezone !== cfg.timezone;
-  cfg = form;
-  storeSet(SETTINGS_KEY, cfg);
-  applyFaceLabels();
-  lastDateKey = ""; /* repaint the date line on the next tick */
-  closeSettings();
-  if (locationChanged) {
-    weatherData = null;
-    weatherStale = false;
-    fetchWeather();
-  } else if (weatherData) {
-    weatherData.locationName = cfg.locationName;
-    renderWeather();
+  function finish() {
+    btn.disabled = false;
+    btn.textContent = "Save settings";
+    var locationChanged =
+      Math.abs(toSave.latitude - cfg.latitude) > 0.0001 ||
+      Math.abs(toSave.longitude - cfg.longitude) > 0.0001 ||
+      toSave.timezone !== cfg.timezone;
+    cfg = toSave;
+    storeSet(SETTINGS_KEY, cfg);
+    applyFaceLabels();
+    lastDateKey = ""; /* repaint the date line on the next tick */
+    closeSettings();
+    if (locationChanged) {
+      weatherData = null;
+      weatherStale = false;
+      fetchWeather();
+    } else if (weatherData) {
+      weatherData.locationName = cfg.locationName;
+      renderWeather();
+    }
+  }
+
+  /* Coordinates that aren't the ones the automatic state belongs to were
+     typed by hand (or came from a search result with no region), so find
+     out where they are before saving. This runs even while someone's own
+     text is showing: the face keeps their text, and Auto later brings
+     back this place's state instead of the previous one. A lookup that
+     can't answer leaves regionName exactly as it was. */
+  if (Math.abs(toSave.latitude - regionLatitude) > 0.0001 ||
+      Math.abs(toSave.longitude - regionLongitude) > 0.0001) {
+    btn.disabled = true;
+    btn.textContent = "Looking up state…";
+    lookupRegion(toSave.latitude, toSave.longitude).then(function (region) {
+      if (region) toSave.regionName = region;
+      finish();
+    });
+  } else {
+    finish();
   }
 });
 
@@ -1364,6 +1607,28 @@ buildFace();
 buildStrip();
 applyFaceLabels();
 tick();
+
+/* Settings saved before the state line followed the location sometimes
+   don't say which state their place is in. Resolve it once from the
+   coordinates and save it, unless the location has already moved on or
+   the lookup can't answer, in which case the face keeps what it shows. */
+if (regionNeedsLookup) {
+  var migrateLatitude = cfg.latitude;
+  var migrateLongitude = cfg.longitude;
+  lookupRegion(migrateLatitude, migrateLongitude).then(function (region) {
+    if (!region || cfg.latitude !== migrateLatitude || cfg.longitude !== migrateLongitude) return;
+    cfg.regionName = region;
+    storeSet(SETTINGS_KEY, cfg);
+    applyFaceLabels();
+    if (form && !$("sheet-backdrop").hidden &&
+        form.latitude === migrateLatitude && form.longitude === migrateLongitude) {
+      form.regionName = region;
+      regionLatitude = migrateLatitude;
+      regionLongitude = migrateLongitude;
+      syncRegionField();
+    }
+  });
+}
 
 /* Show the last good forecast for this location right away, then refresh. */
 var cached = storeGet(WEATHER_KEY);
